@@ -41,12 +41,12 @@ a,button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 h1,h2,p,dl,dd{margin:0}
 h1,h2{font-family:var(--head);font-weight:500;line-height:1.3;text-wrap:balance}
 h1:lang(zh),h2:lang(zh),.other:lang(zh){letter-spacing:.04em}
-:lang(en){letter-spacing:0}
+:lang(en),:lang(ms){letter-spacing:0}
 /* 中文用圓體，稍粗 Chinese is set in a rounded face, a little heavier */
 :lang(zh){font-weight:500}
 h1:lang(zh),h2:lang(zh),h1 :lang(zh),h2 :lang(zh),.cover .v{font-weight:600}
-p:lang(en),.en{font-weight:400}
-p:lang(en),.en{font-family:var(--latin);font-size:1.08em;line-height:1.6}
+p:lang(en),p:lang(ms),.en{font-weight:400}
+p:lang(en),p:lang(ms),.en{font-family:var(--latin);font-size:1.08em;line-height:1.6}
 p+p{margin-top:1em}
 [hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -58,7 +58,17 @@ p+p{margin-top:1em}
 #head{top:0;height:var(--top);padding:var(--st) 18px 0;justify-content:space-between}
 #head a,#head button{min-height:44px;display:inline-flex;align-items:center}
 #home{font:500 20px/1 var(--head);letter-spacing:.06em}
-#home:lang(en){letter-spacing:0}
+#home:lang(en),#home:lang(ms){letter-spacing:0}
+.langs{display:inline-flex}
+.hear{min-height:44px;margin-bottom:8px}
+.hall{margin-top:22px;aspect-ratio:3/4;border:1.5px dashed #BFA97C;border-radius:4px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.hall img{max-width:100%;max-height:100%}
+#pick{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;display:flex;overflow:auto;padding:24px;background:var(--paper);color:var(--ink);text-align:center}
+#pick>div{margin:auto;width:100%;max-width:300px}
+#pick img{width:120px;height:auto}
+#pick p{margin:14px 0 22px;line-height:1.7}
+#pick button{display:block;width:100%;min-height:56px;margin-top:12px;border:2px solid currentColor;border-radius:4px;font-size:21px}
+@media(max-width:420px){#home{font-size:17px}.lang{min-width:42px}}
 .lang{min-width:52px;justify-content:center}
 .lang span{border-bottom:1px solid currentColor;line-height:1.3}
 #foot{bottom:0;height:var(--bot);padding:0 6px calc(var(--sb) + var(--bh))}
@@ -322,12 +332,13 @@ html.big .scroll .pad,html.big .by,html.big .goback,html.big #finder .card{zoom:
 .sign0 .other{font-size:calc(var(--ts)*.42);margin-top:6px}
 .sign0 .when{margin-top:10px;line-height:1.5}
 .sign0 .acts{margin-top:18px}
-#scene .lang{position:absolute;right:14px;top:calc(6px + var(--st));min-height:44px;color:var(--ink);z-index:3;transition:opacity .3s}
+#scene .langs{position:absolute;right:8px;top:calc(6px + var(--st));color:var(--ink);z-index:3;transition:opacity .3s}
+#scene .lang{min-height:44px}
 #scene::after{content:"";position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);height:16px;background:var(--bars) 0 0/auto 100% repeat-x;pointer-events:none;z-index:4;transition:opacity .3s}
 #scene.walking::after{opacity:0}
 #skip{position:absolute;top:0;right:0;bottom:0;left:0;z-index:5;display:none;width:100%;color:#fff;cursor:default}
 #skip span{position:absolute;right:16px;bottom:calc(16px + var(--sb));background:rgba(42,36,33,.85);padding:8px 16px}
-.walking #skip{display:block}.walking .lang{opacity:0}
+.walking #skip{display:block}.walking .langs{opacity:0}
 
 /* ---------- 細看 zoom ---------- */
 #zoom{position:fixed;top:0;right:0;bottom:0;left:0;z-index:40;background:#1C1715;color:var(--paper);overflow:hidden}
@@ -356,6 +367,7 @@ html.big .scroll .pad,html.big .by,html.big .goback,html.big #finder .card{zoom:
 <div id="live" class="sr" aria-live="polite"></div>
 <noscript><p style="color:#fff;padding:24px">請開啟 JavaScript 以閱讀展覽電子書。Please turn on JavaScript to read this e-book.</p></noscript>
 <script src="data.js"></script>
+<script src="ms.js"></script>
 <script>
 'use strict';
 /* ===== 工具 helpers ===== */
@@ -363,20 +375,27 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const calmQ=matchMedia('(prefers-reduced-motion:reduce)'), calm=()=>calmQ.matches;
-let lang=store.get('lang',(navigator.language||'zh').startsWith('zh')?'zh':'en'), saved=store.get('saved',[]), filter='all', wide=false, W=360, H=600, slow=false;
-if(!Array.isArray(saved))saved=[]; if(lang!=='en')lang='zh';
-const I=()=>lang==='zh'?0:1, code=i=>i?'en':'zh-Hant';
-const L=p=>`<span lang="${code(I())}">${esc(p[I()])}</span>`;                    // 目前語言 the chosen language
-const X=(p,tag='div',c='other')=>p[0]===p[1]?'':`<${tag} class="${c}" lang="${code(1-I())}">${esc(p[1-I()])}</${tag}>`; // 另一語言 the other one
-const Ps=(ps,i)=>ps.map(p=>`<p lang="${code(i)}">${esc(p[i])}</p>`).join('');
-const both=ps=>Ps(ps,I())+(wide&&ps[0][0]!==ps[0][1]?`<div class="soft" style="margin-top:1.2em">${Ps(ps,1-I())}</div>`:'');
-const S=(z,e)=>esc(lang==='zh'?z:e);
+let lang=store.get('lang',(navigator.language||'zh').startsWith('zh')?'zh':(navigator.language||'').startsWith('ms')?'ms':'en'), saved=store.get('saved',[]), filter='all', wide=false, W=360, H=600, slow=false;
+if(!Array.isArray(saved))saved=[]; if(lang!=='en'&&lang!=='ms')lang='zh';
+const LANGS=['zh','en','ms'], I=()=>LANGS.indexOf(lang), O=()=>I()===1?0:1, code=i=>['zh-Hant','en','ms'][i];
+// 馬來文放在每組文字的第三格 Malay sits third in every pair of words
+const g=(p,i)=>i<2?p[i]:(p[2]??MS[p[1]]??p[1]);
+(function add(o,k){if(!o||typeof o!=='object')return;if(Array.isArray(o)&&o.length===2&&typeof o[0]==='string'&&typeof o[1]==='string'){o[2]=MS[k]??MS[o[1]]??o[1];return}
+ for(const [i,v] of Object.entries(o))add(v,(k?k+'.':'')+((v&&v.id)||i))})(BOOK,'');
+// 句子裡的最後一個數字用 # 代替來查 the last number in a sentence is looked up as #
+const M=e=>{const n=e.match(/\d+(?!.*\d)/),m=n&&MS[e.slice(0,n.index)+'#'+e.slice(n.index+n[0].length)];return MS[e]??(m?m.replace('#',n[0]):e)};
+const pick=(z,e)=>lang==='zh'?z:lang==='ms'?M(e):e;
+const L=p=>`<span lang="${code(I())}">${esc(g(p,I()))}</span>`;                    // 目前語言 the chosen language
+const X=(p,tag='div',c='other')=>g(p,I())===g(p,O())?'':`<${tag} class="${c}" lang="${code(O())}">${esc(g(p,O()))}</${tag}>`; // 另一語言 the other one
+const Ps=(ps,i)=>ps.map(p=>`<p lang="${code(i)}">${esc(g(p,i))}</p>`).join('');
+const both=ps=>Ps(ps,I())+(wide&&g(ps[0],I())!==g(ps[0],O())?`<div class="soft" style="margin-top:1.2em">${Ps(ps,O())}</div>`:'');
+const S=(z,e)=>esc(pick(z,e));
 const artist=id=>BOOK.artists.find(a=>a.id===id), work=id=>BOOK.works.find(w=>w.id===id);
 /* 縮圖在 thumb/，沒有時自動改用 img/ 原圖 thumbnails fall back to the full image if one is missing */
 const tiny=o=>o.img.replace(/^img\//,'thumb/').replace(/\.\w+$/,'.jpg');
 const small=o=>`<img src="${esc(tiny(o))}" onerror="this.onerror=null;this.src='${esc(o.img)}'" loading="lazy" decoding="async" alt="" draggable="false" style="aspect-ratio:auto ${o.ratio||1}">`;
 const ico={p:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg>',n:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg>',z:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M10.5 7.8v5.4M7.8 10.5h5.4"/></svg>'};
-const langBtn=()=>`<button class="lang" data-lang aria-label="${lang==='zh'?'Switch to English':'切換至中文'}" lang="${code(1-I())}"><span>${lang==='zh'?'English':'中文'}</span></button>`;
+const langBtn=()=>`<span class="langs">${[['zh','中文','切換至中文'],['en','EN','Switch to English'],['ms','BM','Tukar ke Bahasa Melayu']].filter(x=>x[0]!==lang).map(([k,n,a])=>`<button class="lang" data-lang="${k}" aria-label="${a}" lang="${code(LANGS.indexOf(k))}"><span>${n}</span></button>`).join('')}</span>`;
 /* 邀請卡上的三個「羊」 the three 羊 characters from the invitation card */
 const goat='<img class="yang" src="img/yang.png?3" decoding="sync" fetchpriority="high" width="500" height="471" alt="" draggable="false">';
 const kolam=(()=>{const n=7,s=40,c=(n-1)/2,has=(x,y)=>Math.abs(x-c)+Math.abs(y-c)<=c&&x>=0&&y>=0,open=(x,y,X,Y)=>has(x,y)&&has(X,Y)&&(Math.round(Math.abs(x+X-2*c)*Math.abs(y+Y-2*c))%5!==3);
@@ -399,8 +418,8 @@ const more=(p,z,e)=>p?`<div class="text"><h2 style="font-size:22px;margin-bottom
 const none=()=>S('還沒有收藏。打開一件作品，按「收藏」，它就會留在這裡。','Nothing saved yet. Open a work and tap Save to keep it here.');
 function hung(){const list=BOOK.works.filter(w=>filter==='all'||(filter==='saved'?saved.includes(w.id):w.type===filter));return list.length?`<div class="grid">${list.map(w=>workCard(w,1)).join('')}</div>`:`<p style="padding-top:20px">${none()}</p>`}
 function prose(f,title,sign,next){ // 攤開時，兩種語言面對面 on a spread the two languages face each other
- const T=i=>`<div class="sec" lang="${code(i)}">${esc(title[i])}</div>`, side=(i,h)=>`${T(i)}<${h} class="lead" lang="${code(i)}">${esc(f.lead[i])}</${h}><div class="body">${Ps(f.body,i)}</div>`;
- return wide?{l:`<div class="pad high">${side(I(),'h1')}</div>`,r:`<div class="pad high">${side(1-I(),'h2')}${sign}</div>`}:{r:`<div class="pad">${side(I(),'h1')}${sign}${next}</div>`}}
+ const T=i=>`<div class="sec" lang="${code(i)}">${esc(g(title,i))}</div>`, side=(i,h)=>`${T(i)}<${h} class="lead" lang="${code(i)}">${esc(g(f.lead,i))}</${h}><div class="body">${Ps(f.body,i)}</div>`;
+ return wide?{l:`<div class="pad high">${side(I(),'h1')}</div>`,r:`<div class="pad high">${side(O(),'h2')}${sign}</div>`}:{r:`<div class="pad">${side(I(),'h1')}${sign}${next}</div>`}}
 const signed=(f,img)=>`<div class="sign">${img||''}<div>${L(f.sign)}<div class="soft">${L(f.role)}</div></div></div>`;
 const onward=(k,z,e)=>`<div class="acts"><a class="solid" href="#/${k}">${S(z,e)}</a>${k==='works'?'':`<a class="link" href="#/works">${S('直接看作品','Go to the works')}</a>`}</div>`;
 const WAIT=['作品介紹整理中，敬請期待。','The introduction to this work is still being prepared.'];
@@ -426,23 +445,42 @@ const pages={
   const label=`<div class="label"><div class="num">${w.id}<small>/ ${BOOK.works.length}</small></div><h1>${L(w.title)}</h1><button class="seal" data-save="${id}" aria-pressed="${on}"><i></i><span>${on?S('已收藏','Saved'):S('收藏','Save')}</span></button>${X(w.title)}</div>
    <div class="spec soft">${spec.map(x=>`<div>${x}</div>`).join('')}</div>
    <button class="link share" data-share="${id}">${S('分享這件作品','Share this work')}</button>${BOOK.messageUrl?`<button class="link share leave" data-msg="${id}">${S('給藝術家留言','Leave a message for the artist')}</button>`:''}
-   ${w.look?`<div class="look">${L(w.look)}${wide?X(w.look,'div','soft en'):''}</div>`:''}<section class="intro"><h2>${S('作品介紹','About the work')}</h2>${w.text?`<div class="text">${both([w.text])}</div>`:`<div class="wait">${both([WAIT])}</div>`}</section>${more(w.concept,'創作概念','The idea behind it')}
+   ${w.look?`<div class="look">${L(w.look)}${wide?X(w.look,'div','soft en'):''}</div>`:''}<section class="intro"><h2>${S('作品介紹','About the work')}</h2>${w.text?hear('w/'+id):''}${w.text?`<div class="text">${both([w.text])}</div>`:`<div class="wait">${both([WAIT])}</div>`}</section><a class="link share" href="#/map/${id}">${S('在展場找到它','Find it in the hall')}</a>${more(w.concept,'創作概念','The idea behind it')}
    `;
   return wide?{l:plate,r:`<div class="pad mid">${label}</div>`}:{r:`${plate}${by}<div class="pad" style="padding-top:26px">${label}</div>`}},
  a(id){const a=artist(id);if(!a)return null;const ws=BOOK.works.filter(w=>w.artist===id);
   const face=`<div class="face" style="--r:${a.ratio||.8}">${small(a).replace('alt=""',`alt="${esc(a.name[I()])}"`)}</div>`,head=`<h1 class="lead">${L(a.name)}</h1>${X(a.name)}${a.intro?`<div class="look" style="margin-top:14px">${L(a.intro)}${wide?X(a.intro,'div','soft en'):''}</div>`:''}`;
-  const rest=`${a.bio?both([a.bio]):''}${more(a.statement,'創作理念','Artist statement')}<h2 style="margin-top:40px;font-size:23px">${S('展出作品','Works on view')}</h2><div class="grid few">${ws.map(w=>workCard(w)).join('')}</div>`;
+  const rest=`${a.bio?hear('a/'+id)+both([a.bio]):''}${more(a.statement,'創作理念','Artist statement')}<h2 style="margin-top:40px;font-size:23px">${S('展出作品','Works on view')}</h2><div class="grid few">${ws.map(w=>workCard(w)).join('')}</div>`;
   const back=ret&&ret.a==='a/'+id?`<a class="goback" id="back" href="#/${ret.w}">‹&ensp;${S('返回作品 '+ret.w.slice(2),'Back to work '+ret.w.slice(2))}</a>`:'';
   return wide?{l:`<div class="pad mid">${back}${face}${head}</div>`,r:`<div class="pad mid"><div>${rest}</div></div>`}:{r:`${back}${face}<div class="pad" style="padding-top:28px">${head}<div class="text">${rest}</div></div>`}},
  end(){const t=['謝謝你慢慢看完。','Thank you for taking your time.'],p=['你收藏的作品會留在這部手機裡，回家後再打開同一個網址就能重看。','The works you saved stay on this phone. Open the same address at home to see them again.'];
   const ws=BOOK.works.filter(w=>saved.includes(w.id)),h=`<div class="opener">${goat}</div><h1 class="lead">${L(t)}</h1>${wide?X(t):''}<div class="body">${both([p])}</div><div class="acts"><a class="solid" href="#/artists">${S('認識藝術家','Meet the artists')}</a><a class="link" href="#/">${S('走出展場','Leave the gallery')}</a></div>`;
   const s=`<h2 style="font-size:23px">${S('我的收藏','Saved works')}</h2>${ws.length?`<div class="grid few">${ws.map(w=>workCard(w,1)).join('')}</div>`:`<p style="margin-top:14px">${none()}</p><div><a class="link" style="margin-top:14px" href="#/works">${S('回到作品目錄','Back to the works')}</a></div>`}`;
   return wide?{l:`<div class="pad mid">${h}</div>`,r:`<div class="pad mid"><div>${s}</div></div>`}:{r:`<div class="pad">${h}<div style="margin-top:56px">${s}</div></div>`}},
+ map(id){const w=id&&work(id),h=`${w?`<a class="goback" href="#/w/${id}">‹&ensp;${S('返回作品 '+id,'Back to work '+id)}</a>`:''}<div class="pad"><h1 class="lead">${S('展場平面圖','Hall map')}</h1>${w?`<p>${w.id} · ${L(w.title)}</p>`:''}<div class="hall">${HALL_MAP?`<img src="${esc(HALL_MAP)}" alt="${S('展場平面圖','Hall map')}">`:''}</div></div>`;return wide?{l:'',r:h}:{r:h}},
  lost(){const h=`<h1 class="lead">${S('找不到這一頁','Page not found')}</h1><div class="acts"><a class="solid" href="#/works">${S('回到作品目錄','Back to the works')}</a></div>`;return wide?{l:'',r:`<div class="pad mid">${h}</div>`}:{r:`<div class="pad">${h}</div>`}}
 };
+/* 展場平面圖：收到圖片後，把檔案路徑填在這裡 put the floor-plan picture's path here when it arrives, e.g. 'img/map.webp' */
+const HALL_MAP='';
+/* 讀給我聽 read aloud：用手機自帶的語音 read aloud with the phone's own voice */
+const voiceOK=()=>'speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
+const hear=key=>voiceOK()?`<button class="link hear" data-say="${key}" aria-pressed="false">${S('讀給我','Listen')}</button>`:'';
+let saying=null;
+function hush(){if(!saying)return;const b=saying;saying=null;speechSynthesis.cancel();b.setAttribute('aria-pressed','false');b.textContent=S('讀給我','Listen')}
+function listen(b){if(saying===b){hush();return}hush();
+ const [k,id]=b.dataset.say.split('/'),text=g(k==='w'?work(id).text:artist(id).bio,I()),tag=['zh-TW','en-GB','ms-MY'][I()];
+ const all=speechSynthesis.getVoices(),mine=all.filter(v=>v.lang.toLowerCase().startsWith(tag.slice(0,2)));
+ if(all.length&&!mine.length){note(pick('這部手機讀不了這個語言。','This phone has no voice for this language.'));return}
+ const voice=mine.find(v=>v.lang.replace('_','-')===tag)||mine.find(v=>!/HK|yue/i.test(v.lang))||mine[0];
+ saying=b;b.setAttribute('aria-pressed','true');b.textContent=S('停下','Stop');speechSynthesis.cancel();
+ // 一句一句讀，長段落才不會中途停掉 one sentence at a time, so long passages are not cut off
+ const parts=text.match(/[^。！？.!?]+[。！？.!?”’]*\s*/g)||[text];
+ parts.forEach((s,i)=>{const u=new SpeechSynthesisUtterance(s);u.lang=tag;if(voice)u.voice=voice;u.rate=.95;
+  u.onend=()=>{if(i===parts.length-1&&saying===b)hush()};u.onerror=()=>{if(saying===b)hush()};speechSynthesis.speak(u)})}
+if(voiceOK()){speechSynthesis.getVoices();addEventListener('hashchange',hush);addEventListener('pagehide',hush)}
 const coverHTML=()=>`<div class="in"><div class="v" lang="zh-Hant">${esc(BOOK.title[0])}</div><div class="e" lang="en">${esc(BOOK.title[1])}</div></div>${goat}`;
-function html(key){const [k,id]=key.split('/'),f=Object.prototype.hasOwnProperty.call(pages,k)?pages[k]:null;return (f&&(k==='w'||k==='a'?f(id):id===undefined?f():null))||pages.lost()}
-function titleOf(key){const [k,id]=key.split('/'),o=k==='w'?work(id):k==='a'?artist(id):null,n={foreword:['館長序','Director’s foreword'],curator:['策展人序','Curator’s foreword'],about:['關於展覽','About the exhibition'],works:['作品目錄','List of works'],artists:['藝術家','Artists'],end:['謝謝','Thank you']}[k];return o?(k==='w'?id+' ':'')+(o.title||o.name)[I()]:n?n[I()]:''}
+function html(key){const [k,id]=key.split('/'),f=Object.prototype.hasOwnProperty.call(pages,k)?pages[k]:null;return (f&&(k==='w'||k==='a'||k==='map'?f(id):id===undefined?f():null))||pages.lost()}
+function titleOf(key){const [k,id]=key.split('/'),o=k==='w'?work(id):k==='a'?artist(id):null,n={foreword:['館長序','Director’s foreword'],curator:['策展人序','Curator’s foreword'],about:['關於展覽','About the exhibition'],works:['作品目錄','List of works'],artists:['藝術家','Artists'],end:['謝謝','Thank you'],map:['展場平面圖','Hall map']}[k];return o?(k==='w'?id+' ':'')+(o.title||o.name)[I()]:n?g(n,I()):''}
 
 /* ===== 書 the book ===== */
 let cur=null, T=null; const spot=new Map();
@@ -648,9 +686,9 @@ function go(first){
 addEventListener('hashchange',()=>go(false));
 
 /* ===== 操作 actions ===== */
-function swapLang(){ // 整個畫面一次淡換，圖片解好碼才出現 the whole screen crossfades once, after its pictures are decoded
+function swapLang(to){ // 整個畫面一次淡換，圖片解好碼才出現 the whole screen crossfades once, after its pictures are decoded
  if(swapLang.on)return;
- const swap=()=>{lang=lang==='zh'?'en':'zh';store.set('lang',lang);
+ const swap=()=>{hush();lang=to;store.set('lang',lang);
   if(!scene.hidden){scene.classList.add('still');entrance()}
   else{if(T)finish(!!T.ok);const y=tops(cur);show(cur.key);[cur.L,cur.R].forEach((e,i)=>{if(e){e.classList.add('lit');$('.scroll',e).scrollTop=y[i]}})}
   const imgs=$$('img',scene.hidden?book:scene).filter(i=>{const r=i.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight});
@@ -664,13 +702,14 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
  if('enter' in d){e.preventDefault();enter()}
  else if(b.id==='skip')walk.slice().forEach(a=>a.finish());
- else if('lang' in d)swapLang();
+ else if('lang' in d)swapLang(d.lang);
  else if('size' in d){const on=root.classList.toggle('big');store.set('big',on?1:0);b.setAttribute('aria-pressed',on)}
- else if(d.share)share(d.share);
+ else if(d.say)listen(b);
+  else if(d.share)share(d.share);
  else if(d.msg)openMessage(d.msg);
  else if(d.open)zoom(d.open,b);
  else if(d.f){filter=d.f;$$('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.f===filter));$('.list').innerHTML=hung();chrome();if(wide)$('.scroll',cur.R).scrollTop=0}
- else if(d.save){const id=d.save;saved=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];const kept=store.set('saved',saved),on=saved.includes(id);b.setAttribute('aria-pressed',on);b.classList.toggle('hit',on);$('span',b).textContent=on?S('已收藏','Saved'):S('收藏','Save');if(on&&!kept)note(lang==='zh'?'這個瀏覽器不保留資料，關閉後收藏會消失。':'This browser does not keep data, so saved works are lost when you close it.')}
+ else if(d.save){const id=d.save;saved=saved.includes(id)?saved.filter(x=>x!==id):[...saved,id];const kept=store.set('saved',saved),on=saved.includes(id);b.setAttribute('aria-pressed',on);b.classList.toggle('hit',on);$('span',b).textContent=on?S('已收藏','Saved'):S('收藏','Save');if(on&&!kept)note(pick('這個瀏覽器不保留資料，關閉後收藏會消失。','This browser does not keep data, so saved works are lost when you close it.'))}
  else if(d.z)({in:()=>scaleBy(1.6),out:()=>scaleBy(1/1.6),close:()=>shut()})[d.z]()});
 const finder=$('#finder');
 function closeFinder(){if(finder.hidden)return;finder.hidden=true;finder.innerHTML='';app.removeAttribute('aria-hidden')}
@@ -686,12 +725,12 @@ function openMessage(id){const w=work(id),d=drafts[id]||(drafts[id]={key:Date.no
  <textarea id="fm" name="message" rows="4" maxlength="500">${esc(d.message)}</textarea><label class="small" for="ff">${S('您的名字（可不填）','Your name (optional)')}</label><input id="ff" name="from" maxlength="40" autocomplete="off" value="${esc(d.from)}">
  <p class="soft">${S('只有主辦單位看得到，再轉交藝術家。','Only the organisers see this; they pass it on to the artist.')}</p><div id="fmsg" role="status"></div><div class="row"><button type="button" data-shut>${S('取消','Cancel')}</button><button class="go">${S('送出','Send')}</button></div></form>`;
  finder.hidden=false;app.setAttribute('aria-hidden','true');$('#fm').focus()}
-function sendMessage(form){const id=form.dataset.work,w=work(id),d=drafts[id],btn=$('.go',form),out=$('#fmsg',form),say=(z,e)=>out.textContent=lang==='zh'?z:e;
+function sendMessage(form){const id=form.dataset.work,w=work(id),d=drafts[id],btn=$('.go',form),out=$('#fmsg',form),say=(z,e)=>out.textContent=pick(z,e);
  if(btn.disabled)return;d.message=form.elements.message.value;d.from=form.elements.from.value;
  if(!d.message.trim()){say('請先寫幾句話。','Please write a few words first.');return}
  btn.disabled=true;say('傳送中…','Sending…');const stop=new AbortController(),t=setTimeout(()=>stop.abort(),20000);
  fetch(BOOK.messageUrl,{method:'POST',signal:stop.signal,body:JSON.stringify({key:d.key,work:id,title:w.title.join(' / '),artist:artist(w.artist).name.join(' / '),message:d.message.trim(),from:d.from.trim()})})
- .then(x=>x.json()).then(x=>{if(!x.ok)throw 0;delete drafts[id];if(form.isConnected)closeFinder();note(lang==='zh'?'已送出，謝謝您。':'Sent. Thank you.')})
+ .then(x=>x.json()).then(x=>{if(!x.ok)throw 0;delete drafts[id];if(form.isConnected)closeFinder();note(pick('已送出，謝謝您。','Sent. Thank you.'))})
  .catch(()=>{btn.disabled=false;say('未能送出，請檢查網路後再試。您的文字仍在。','Not sent. Check your connection and try again; your text is still here.')}).finally(()=>clearTimeout(t))}
 addEventListener('input',e=>{const f=e.target.closest&&e.target.closest('.msgform');if(f)drafts[f.dataset.work][e.target.name]=e.target.value});
 function search(q){q=q.trim().toLowerCase();const out=$('#results');if(!q){out.innerHTML='';return}
@@ -705,13 +744,13 @@ addEventListener('click',e=>{const m=e.target.closest('[data-mode]');if(m)openFi
 function share(id){const w=work(id),url=location.href.split('#')[0].split('?')[0]+'#/w/'+id,title=`${w.title[I()]} | ${BOOK.title[I()]}`;
  if(navigator.share){navigator.share({title,url}).catch(()=>{});return}
  const t=document.createElement('textarea');t.value=url;t.setAttribute('readonly','');t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();t.setSelectionRange(0,url.length);
- let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();note(ok?(lang==='zh'?'已複製連結':'Link copied'):url)}
+ let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();note(ok?pick('已複製連結','Link copied'):url)}
 // 放大字體 larger text, remembered on this phone
 root.classList.toggle('big',!!store.get('big',0));
 addEventListener('click',e=>{if(e.target.closest('[data-find]'))openFinder();else if(e.target===finder||e.target.closest('[data-shut]'))closeFinder()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeFinder()});
 addEventListener('hashchange',closeFinder);
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.classList.contains('msgform')){sendMessage(e.target);return}if(e.target.elements.q){const l=$('#results a');if(l){location.hash=l.getAttribute('href');closeFinder()}return}const f=e.target.elements.n,v=f.value.trim(),id=v.padStart(2,'0');if(v&&work(id)){f.blur();closeFinder();location.hash='#/w/'+id}else $(finder.hidden?'#msg':'#fmsg').textContent=lang==='zh'?`請輸入 1 至 ${BOOK.works.length} 的編號。`:`Enter a number from 1 to ${BOOK.works.length}.`});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.classList.contains('msgform')){sendMessage(e.target);return}if(e.target.elements.q){const l=$('#results a');if(l){location.hash=l.getAttribute('href');closeFinder()}return}const f=e.target.elements.n,v=f.value.trim(),id=v.padStart(2,'0');if(v&&work(id)){f.blur();closeFinder();location.hash='#/w/'+id}else $(finder.hidden?'#msg':'#fmsg').textContent=pick(`請輸入 1 至 ${BOOK.works.length} 的編號。`,`Enter a number from 1 to ${BOOK.works.length}.`)});
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||['n','q','message','from'].includes(e.target.name))return;
  if(!box.hidden){if(e.key==='Tab'){e.preventDefault();const f=$$('button',box),i=f.indexOf(document.activeElement);f[(i+(e.shiftKey?-1:1)+f.length)%f.length].focus();return}
   const m={Escape:()=>shut(),'+':()=>scaleBy(1.5),'=':()=>scaleBy(1.5),'-':()=>scaleBy(1/1.5),ArrowLeft:()=>pan(80,0),ArrowRight:()=>pan(-80,0),ArrowUp:()=>pan(0,80),ArrowDown:()=>pan(0,-80)}[e.key];if(m){e.preventDefault();m()}return}
@@ -726,7 +765,7 @@ function put(ease){const i=$('img',view);if(!i)return;const mx=Math.max(0,(z.w*z
 function scaleAt(k,cx,cy,ease){const s=Math.max(1,Math.min(8,z.s*k)),r=s/z.s,ox=cx-view.clientWidth/2,oy=cy-view.clientHeight/2;z.x=ox-(ox-z.x)*r;z.y=oy-(oy-z.y)*r;z.s=s;put(ease)}
 const scaleBy=k=>scaleAt(k,view.clientWidth/2,view.clientHeight/2,true),pan=(x,y)=>{z.x+=x;z.y+=y;put(true)};
 function zoom(id,btn){const w=work(id),label=(s,t)=>$(s).setAttribute('aria-label',t),pic=$('img',btn),r=pic.getBoundingClientRect();from=btn;
- view.innerHTML=`<img src="${esc(w.img)}" alt="${esc(w.title[I()])}" draggable="false" style="background-image:url(${esc(tiny(w))})">`;$('#zt').innerHTML=`<div>${w.id} ${L(w.title)}</div>`;$('[data-z=close]').textContent=lang==='zh'?'關閉':'Close';label('[data-z=in]',S('放大','Zoom in'));label('[data-z=out]',S('縮小','Zoom out'));label('#zoom',S('放大作品','Enlarged work'));
+ view.innerHTML=`<img src="${esc(w.img)}" alt="${esc(w.title[I()])}" draggable="false" style="background-image:url(${esc(tiny(w))})">`;$('#zt').innerHTML=`<div>${w.id} ${L(w.title)}</div>`;$('[data-z=close]').textContent=pick('關閉','Close');label('[data-z=in]',S('放大','Zoom in'));label('[data-z=out]',S('縮小','Zoom out'));label('#zoom',S('放大作品','Enlarged work'));
  box.hidden=false;app.setAttribute('aria-hidden','true');history.pushState({zoom:1},'');$('[data-z=close]').focus({preventScroll:true});
  const vw=view.clientWidth,vh=view.clientHeight,q=r.width/r.height,i=$('img',view);z={s:1,x:0,y:0,w:Math.min(vw,vh*q),h:Math.min(vw,vh*q)/q};i.style.width=z.w+'px';i.style.height=z.h+'px';i.style.left=(vw-z.w)/2+'px';i.style.top=(vh-z.h)/2+'px';put();
  if(!calm()&&i.animate){i.animate([{transform:`translate3d(${r.left+r.width/2-vw/2}px,${r.top+r.height/2-vh/2}px,0) scale(${r.width/z.w})`},{transform:'translate3d(0,0,0) scale(1)'}],{duration:420,easing:'cubic-bezier(.2,.8,.2,1)'});box.animate([{backgroundColor:'rgba(28,23,21,0)'},{backgroundColor:'rgba(28,23,21,1)'}],{duration:320})}}
@@ -742,6 +781,15 @@ view.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)retur
 ['pointerup','pointercancel'].forEach(t=>view.addEventListener(t,e=>pts.delete(e.pointerId)));
 
 measure();go(true);
+/* 第一次打開時先選語言 a first-time visitor chooses the language before anything else */
+const picked=()=>{try{return sessionStorage.getItem('picked')}catch(e){return null}};
+// 從首頁打開時每次都問；掃作品 QR 碼只在第一次問 ask on every opening of the front page; a work's QR code asks only the first time
+if(store.get('lang',null)===null||(!picked()&&!location.hash.replace(/^#\/?/,''))){
+ const box=document.createElement('div'),behind=[app,scene,$('#live')];box.id='pick';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','選擇語言 Choose your language Pilih bahasa');
+ box.innerHTML=`<div>${goat}<p><span lang="zh-Hant">請選擇語言</span><br><span lang="en">Choose your language</span><br><span lang="ms">Pilih bahasa</span></p>${[['zh','中文','zh-Hant'],['en','English','en'],['ms','Bahasa Melayu','ms']].map(([k,n,c])=>`<button type="button" data-pick="${k}" lang="${c}">${n}</button>`).join('')}</div>`;
+ document.body.appendChild(box);behind.forEach(e=>e.inert=true);$(`[data-pick="${lang}"]`,box).focus({preventScroll:true});
+ box.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;lang=b.dataset.pick;store.set('lang',lang);try{sessionStorage.setItem('picked','1')}catch(x){}behind.forEach(x=>x.inert=false);box.remove();
+  if(!scene.hidden)entrance();else show(cur.key)})}
 /* 離線閱讀：需要 https 才會啟用 offline reading, only works over https (or localhost) */
 if('serviceWorker' in navigator&&window.isSecureContext)addEventListener('load',()=>{
  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>{const c=navigator.connection||{};if(c.saveData)return;

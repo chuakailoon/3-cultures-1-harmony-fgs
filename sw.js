@@ -1,6 +1,6 @@
 // 離線閱讀 offline reading. Pages and data: network first, so updates show. Pictures and fonts: saved copy first, refreshed behind.
-const CACHE = 'harmony-v2';
-const SHELL = ['./', 'index.html', 'data.js', 'fonts/fonts.css', 'fonts/alegreya-400-0.woff2', 'fonts/alegreya-500-0.woff2', 'fonts/chiron-500-0.woff2', 'fonts/chiron-500-1.woff2', 'fonts/chiron-500-2.woff2', 'fonts/chiron-600-0.woff2', 'fonts/chiron-600-1.woff2', 'fonts/chiron-600-2.woff2'];
+const CACHE = 'harmony-v3';
+const SHELL = ['./', 'index.html', 'data.js', 'ms.js', 'fonts/fonts.css', 'fonts/alegreya-400-0.woff2', 'fonts/alegreya-500-0.woff2', 'fonts/chiron-500-0.woff2', 'fonts/chiron-500-1.woff2', 'fonts/chiron-500-2.woff2', 'fonts/chiron-500-3.woff2', 'fonts/chiron-600-0.woff2', 'fonts/chiron-600-1.woff2', 'fonts/chiron-600-2.woff2', 'fonts/chiron-600-3.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('harmony-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('message', e => e.waitUntil(caches.open(CACHE).then(async c => {

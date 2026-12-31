@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>作品 QR 標籤 QR labels</title>
+<style>
+body{margin:16px;font:14px/1.4 Alegreya,"Microsoft JhengHei",sans-serif;color:#2A2421}
+.bar{margin-bottom:16px}.bar input{width:min(420px,100%);padding:8px}.bar button{padding:8px 16px}
+#warn{color:#B92318;font-weight:bold}
+#sheet{display:grid;grid-template-columns:repeat(3,63mm);gap:4mm}
+.l{box-sizing:border-box;height:82mm;border:1px solid #cbb994;border-top:5px solid #C8281E;padding:3mm;text-align:center;break-inside:avoid;overflow:hidden}
+.l svg{width:32mm;height:32mm}.no{font-size:22px;color:#B92318}.l b{display:block}.scan{display:block;font-size:11px;margin-bottom:1mm}.l .ms{color:#2A2421}.l small{display:block;color:#6A5D52}
+@media print{.bar{display:none}body{margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<div class="bar">
+ <p><label for="base">電子書網址 Address of the published e-book</label><br><input id="base"> <button id="print">列印 Print</button></p>
+ <p id="warn"></p>
+</div>
+<div id="sheet"></div>
+<script src="data.js"></script>
+<script src="ms.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function draw(){
+ const base=$('#base').value.trim().split('#')[0];
+ const local=/^https?:\/\/(localhost|127\.|10\.|192\.168\.|172\.)/.test(base);
+ $('#warn').textContent=local?'這是測試網址，印出的 QR 碼在展場掃不到。This is a test address: labels printed now will not work for visitors.':'';
+ if(typeof qrcode!=='function'){$('#sheet').textContent='無法載入 QR 產生器，請連上網路。The QR generator did not load; check the internet connection.';return}
+ $('#sheet').innerHTML=BOOK.works.map(w=>{const q=qrcode(0,'M');q.addData(base+'#/w/'+w.id);q.make();const a=BOOK.artists.find(x=>x.id===w.artist);
+  const ms=MS['works.'+w.id+'.title']??MS[w.title[1]]??w.title[1];
+  return `<div class="l"><div class="no">${w.id}</div>${q.createSvgTag({cellSize:4,margin:0,scalable:true})}<small class="scan">掃描 · Scan · Imbas</small><b>${esc(w.title[0])}</b><small>${esc(w.title[1])}</small>${ms===w.title[1]?'':`<small class="ms">${esc(ms)}</small>`}<small>${esc(a.name[0]===a.name[1]?a.name[0]:a.name[0]+' · '+a.name[1])}</small></div>`}).join('');
+}
+$('#base').value=location.href.split('#')[0].split('?')[0].replace(/labels\.html$/,'');
+$('#base').addEventListener('input',draw);$('#print').addEventListener('click',()=>print());draw();
+</script>
+</body>
+</html>
